@@ -56,7 +56,7 @@ export default async function Pagina() {
               <ul className="grid gap-3 sm:grid-cols-2">{pessoas.map((p) => (
                 <li key={p.nome + p.obra} className="cartao flex gap-3"><Award size={30} className="shrink-0 text-verde-700" aria-hidden />
                   <div><p className="font-semibold text-marinho-900">{p.nome}</p><p className="text-sm text-slate-600">{[p.funcao, p.obra].filter(Boolean).join(" · ")}</p>
-                    <p className="mt-1 text-sm">{vezes(p.n)}: {p.categorias.map((c) => rotulo(CATEGORIAS_ATITUDE, c).toLowerCase()).join(", ")}</p></div></li>
+                    <p className="mt-1 text-sm">{vezes(p.n)}: {p.categorias.map((c) => rotulo(CATEGORIAS_ATITUDE, c)).join(", ")}</p></div></li>
               ))}</ul></section>
           )}
           {!!por_obra.length && (

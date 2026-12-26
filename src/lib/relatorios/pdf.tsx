@@ -6,14 +6,14 @@ import { linhasDoResumo, type DadosRelatorio } from "./dados";
 
 const MARINHO = "#0B2545", LARANJA = "#E8710A", VERDE = "#0B6B45", CINZA = "#475569", LINHA = "#CBD5E1";
 const s = StyleSheet.create({
-  pagina: { paddingTop: 36, paddingBottom: 48, paddingHorizontal: 36, fontSize: 9.5, color: "#1e293b", lineHeight: 1.35 },
+  pagina: { paddingTop: 36, paddingBottom: 48, paddingHorizontal: 36, fontSize: 9.5, color: "#1e293b" }, // lineHeight aqui faz o rodapé fixo desaparecer (react-pdf 4.9)
   topo: { backgroundColor: MARINHO, marginHorizontal: -36, marginTop: -36, padding: 36, paddingVertical: 24, color: "#fff" },
   faixa: { height: 4, backgroundColor: LARANJA, marginHorizontal: -36, marginBottom: 16 },
   h1: { fontSize: 20, fontFamily: "Helvetica-Bold", lineHeight: 1.2 },
   h2: { fontSize: 13, fontFamily: "Helvetica-Bold", color: MARINHO, marginTop: 16, marginBottom: 6 },
   negrito: { fontFamily: "Helvetica-Bold" },
-  linha: { flexDirection: "row", borderBottomWidth: 0.5, borderColor: LINHA, paddingVertical: 4 },
-  cartao: { borderWidth: 0.75, borderColor: LINHA, borderRadius: 4, padding: 9, marginBottom: 8 },
+  linha: { flexDirection: "row", borderBottomWidth: 0.5, borderColor: LINHA, paddingVertical: 4, lineHeight: 1.3 },
+  cartao: { borderWidth: 0.75, borderColor: LINHA, borderRadius: 4, padding: 9, marginBottom: 8, lineHeight: 1.35 },
   rodape: { position: "absolute", bottom: 22, left: 36, right: 36, flexDirection: "row", justifyContent: "space-between", fontSize: 8, color: CINZA },
 });
 /** A fonte padrão do PDF não tem emojis nem símbolos raros; eles sairiam como caracteres trocados. */
@@ -35,6 +35,8 @@ function Fotos({ d, caminhos, legenda }: { d: DadosRelatorio; caminhos: string[]
     {/* eslint-disable-next-line jsx-a11y/alt-text */}
     <View style={{ flexDirection: "row", gap: 6 }}>{lista.map((c) => <Image key={c} src={{ data: d.fotos.get(c)!, format: "jpg" }} style={{ width: 160, height: 120, borderRadius: 3 }} />)}</View></View>;
 }
+/** Cartões curtos não são cortados entre páginas; os muito longos precisam poder quebrar. */
+const longo = (...v: (string | null)[]) => v.join("").length > 1200;
 const Par = ({ n, v }: { n: string; v: string }) => <Text><Text style={{ color: CINZA }}>{n}: </Text>{t(v)}</Text>;
 
 function Relatorio({ d }: { d: DadosRelatorio }) {
@@ -70,7 +72,7 @@ function Relatorio({ d }: { d: DadosRelatorio }) {
         <Text style={s.h2} break={d.atos.length > 0}>Atos inseguros ({i.atos})</Text>
         {!d.atos.length && <Text>Nenhum ato inseguro registrado no período.</Text>}
         {d.atos.map((a) => (
-          <View key={a.id} style={[s.cartao, { borderLeftWidth: 3, borderLeftColor: LARANJA }]}>
+          <View key={a.id} wrap={longo(a.descricao, a.acao_corretiva)} style={[s.cartao, { borderLeftWidth: 3, borderLeftColor: LARANJA }]}>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }} minPresenceAhead={60}><Text style={s.negrito}>{a.numero} · {rotulo(CATEGORIAS_ATO, a.categoria)}</Text><Text style={s.negrito}>{rotulo(STATUS_ATO, a.status)}</Text></View>
             <Text style={{ color: CINZA }}>{dataHora(a.criado_em)} · {t(a.obras?.nome)} · {t(a.local)}</Text>
             <Text style={{ marginTop: 4 }}>{t(a.descricao)}</Text>
@@ -85,7 +87,7 @@ function Relatorio({ d }: { d: DadosRelatorio }) {
         <Text style={s.h2}>Atitudes seguras ({i.atitudes})</Text>
         {!d.reconhecimentos.length && <Text>Nenhuma atitude segura registrada no período.</Text>}
         {d.reconhecimentos.map((r) => (
-          <View key={r.id} style={[s.cartao, { borderLeftWidth: 3, borderLeftColor: VERDE }]}>
+          <View key={r.id} wrap={longo(r.descricao)} style={[s.cartao, { borderLeftWidth: 3, borderLeftColor: VERDE }]}>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }} minPresenceAhead={40}><Text style={s.negrito}>{r.numero} · {t(r.reconhecido_nome)}{r.reconhecido_funcao ? `, ${t(r.reconhecido_funcao)}` : ""}</Text><Text>{rotulo(STATUS_RECONHECIMENTO, r.status)}</Text></View>
             <Text style={{ color: CINZA }}>{data(r.criado_em)} · {t(r.obras?.nome)} · {rotulo(CATEGORIAS_ATITUDE, r.categoria)}</Text>
             <Text style={{ marginTop: 4 }}>{t(r.descricao)}</Text>

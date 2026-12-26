@@ -65,7 +65,7 @@ export default async function Pagina({ searchParams }: PageProps<"/painel">) {
             <Numero nome="Ações corretivas pendentes" valor={i.acoes_pendentes} />
             <Numero nome="Ações atrasadas" valor={i.acoes_atrasadas} tom={i.acoes_atrasadas ? "text-vermelho-700" : undefined} href="/atos?atrasados=1" />
             <Numero nome="Ações concluídas" valor={i.acoes_concluidas} />
-            <Numero nome="Tempo médio de tratativa" valor={i.dias_tratativa === null ? "—" : `${String(i.dias_tratativa).replace(".", ",")} d`} apoio="do registro à conclusão" />
+            <Numero nome="Tempo médio de tratativa" valor={i.dias_tratativa === null ? "—" : i.dias_tratativa < 0.1 ? "< 0,1 d" : `${String(i.dias_tratativa).replace(".", ",")} d`} apoio="do registro à conclusão" />
           </div>
           <Bloco titulo="Evolução mensal"><EvolucaoMensal dados={i.mensal} /></Bloco>
           <div className="grid items-start gap-4 lg:grid-cols-2">
