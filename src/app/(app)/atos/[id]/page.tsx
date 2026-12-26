@@ -23,9 +23,10 @@ export default async function Pagina({ params }: PageProps<"/atos/[id]">) {
   const db = await clienteUsuario();
   const { data: a } = await db.from("atos_inseguros").select("*, obras(nome, empresas(nome)), fotos(caminho, tipo), atos_identificacao(autor_nome, envolvido_nome)").throwOnError().eq("id", id).maybeSingle();
   if (!a) notFound();
-  const [{ data: eventos }, { data: responsaveis }] = await Promise.all([
+  const [{ data: eventos }, { data: responsaveis }, { data: outras }] = await Promise.all([
     db.from("historico").select("*").throwOnError().eq("ato_id", id).order("id", { ascending: false }),
     u.perfil === "colaborador" ? { data: null } : db.rpc("responsaveis_da_obra", { p_obra: a.obra_id }).throwOnError(),
+    u.perfil === "colaborador" ? { data: null } : db.rpc("outras_empresas").throwOnError(),
   ]);
   const gestao = !!responsaveis?.length;
   const responsavel = a.responsavel_id === u.id && ["acao_definida", "em_andamento"].includes(a.status);
@@ -47,6 +48,7 @@ export default async function Pagina({ params }: PageProps<"/atos/[id]">) {
             <dl className="grid grid-cols-2 gap-3">
               <Dado nome="Data e hora">{dataHora(a.ocorrido_em)}</Dado><Dado nome="Local">{a.local}</Dado>
               <Dado nome="Obra">{a.obras?.nome}</Dado><Dado nome="Empresa">{a.obras?.empresas?.nome ?? "—"}</Dado>
+              {a.outra_empresa && <Dado nome="Outra empresa envolvida">{a.outra_empresa}</Dado>}
               {a.consequencia && <Dado nome="Consequência possível">{a.consequencia}</Dado>}
               {(a.anonimo || quem) && <Dado nome="Registrado por">{a.anonimo ? "Anônimo" : quem?.autor_nome}</Dado>}
               {quem?.envolvido_nome && <Dado nome="Pessoa envolvida (sigiloso)">{quem.envolvido_nome}</Dado>}
@@ -69,7 +71,7 @@ export default async function Pagina({ params }: PageProps<"/atos/[id]">) {
         <div className="space-y-4">
           {(gestao || responsavel) && (
             <section className="cartao"><h2 className="mb-3 text-xl font-bold">{gestao ? "Tratativa" : "Atualizar andamento"}</h2>
-              <Tratativa key={`${a.status}-${eventos?.length}`} ato={a} responsaveis={responsaveis ?? []} gestao={gestao} /></section>
+              <Tratativa key={`${a.status}-${eventos?.length}`} ato={a} responsaveis={responsaveis ?? []} outrasEmpresas={outras ?? []} gestao={gestao} /></section>
           )}
           <section className="cartao"><h2 className="mb-3 text-xl font-bold">Histórico</h2><LinhaDoTempo eventos={eventos ?? []} /></section>
         </div>

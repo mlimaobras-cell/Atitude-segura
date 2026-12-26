@@ -41,7 +41,8 @@ Atitude segura: `aguardando → validado` ou `nao_validado`. Só as validadas ap
 - **Login por usuário.** O Supabase Auth exige e-mail, então o usuário `joao` vira `joao@usuarios.atitudesegura.invalid`, um domínio reservado que nunca recebe mensagens. Por isso a recuperação de senha é feita pelo administrador.
 - **Reenvio seguro.** Cada formulário leva uma chave única; se a conexão cair e a pessoa reenviar, não surge registro duplicado.
 - **Fotos** são reduzidas no celular e recriadas no servidor, o que apaga localização e dados do aparelho.
-- **Uma obra pertence a uma empresa.** Terceirizadas que atuam na mesma obra ainda não têm visão própria dela; hoje são cadastradas como colaboradores da empresa dona da obra.
+- **Uso interno; uma obra pertence a uma empresa.** Quando a situação envolve outra empresa, o registro guarda o nome dela em `outra_empresa` (opcional). É só um dado para filtro e relatório: ela não tem acesso ao aplicativo.
+- **Relatório para auditoria.** A ocultação é aplicada em `src/lib/relatorios/dados.ts`, antes de montar o arquivo, e nunca altera registros. O relatório sempre declara filtros e omissões, inclusive quantos registros ficaram fora da categoria escolhida. Essa declaração não deve ser removida.
 - **Horários** seguem o fuso de Brasília.
 
 ## Evolução prevista

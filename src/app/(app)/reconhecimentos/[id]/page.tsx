@@ -47,7 +47,7 @@ export default async function Pagina({ params }: PageProps<"/reconhecimentos/[id
           <SeloStatus status={r.status} />
           <p className="font-semibold text-verde-800">{rotulo(CATEGORIAS_ATITUDE, r.categoria)}</p>
           <p className="whitespace-pre-line wrap-anywhere">{r.descricao}</p>
-          <p className="text-sm text-slate-600">{dataHora(r.ocorrido_em)} · {r.local} · {r.obras?.nome}{r.reconhecido_funcao && ` · ${r.reconhecido_funcao}`}<br />Reconhecido por {r.autor_nome}</p>
+          <p className="text-sm text-slate-600">{dataHora(r.ocorrido_em)} · {r.local} · {r.obras?.nome}{r.reconhecido_funcao && ` · ${r.reconhecido_funcao}`}{r.outra_empresa && <><br />Outra empresa envolvida: {r.outra_empresa}</>}<br />Reconhecido por {r.autor_nome}</p>
           <GaleriaFotos caminhos={r.fotos.map((f) => f.caminho)} legenda="Foto" />
         </section>
         {gestao && (

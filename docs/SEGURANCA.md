@@ -12,6 +12,14 @@
 
 O envolvido não aparece em indicadores nem em relatórios. O indicador por colaborador conta quem **registrou**, em ordem alfabética. Atenção: descrições e comentários são texto livre, e quem escreve pode citar nomes.
 
+## Relatório para auditoria
+
+Em **Relatórios > Relatório para auditoria**, a gestão escolhe obra, período e categoria, e pode ocultar nomes de pessoas, fotos, nomes de outras empresas e textos. Os três primeiros já vêm marcados.
+
+- A primeira página declara o alcance, o que foi omitido e quantos registros de outras categorias ficaram de fora. O registro original e o histórico não mudam.
+- Nomes cadastrados também são trocados dentro das descrições. Apelidos, nomes incompletos e outras pistas podem escapar: leia o arquivo antes de entregar.
+- Ocultar dados pessoais protege as pessoas; não substitui a obrigação de apresentar informações exigidas por uma fiscalização.
+
 ## Anonimato
 
 - O autor não é gravado no registro, no histórico, nas notificações nem no arquivo da foto. Uma regra do banco recusa qualquer tentativa de incluí-lo depois.

@@ -1,3 +1,4 @@
+import type { Filtro } from "@/components/filtros";
 import { DATA_VALIDA } from "./datas";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -15,4 +16,6 @@ export function lerParametros(b: Bruto) {
     pagina: Math.min(10000, Math.max(1, Number.parseInt(txt("pagina") ?? "1") || 1)),
   };
 }
+/** Só aparece quando algum registro já citou outra empresa. */
+export const filtroOutraEmpresa = (nomes: string[] | null): Filtro[] => (nomes?.length ? [{ nome: "outra", rotulo: "Outra empresa envolvida", opcoes: nomes.map((n) => ({ valor: n, texto: n })) }] : []);
 export const ehId = (v: string) => UUID.test(v);

@@ -32,6 +32,7 @@ export async function tratar(ato: string, f: FormData): Promise<Resultado> {
     p_acao: t(f, "acao"),
     p_exige_evidencia: f.get("exige_evidencia") === "sim",
     p_comentario: t(f, "comentario"),
+    p_outra_empresa: t(f, "outra_empresa"),
   });
   revalidatePath(`/atos/${ato}`);
   if (error) return { erro: mensagemDeErro(error) };

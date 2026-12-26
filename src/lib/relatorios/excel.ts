@@ -26,22 +26,30 @@ export async function gerarExcel(d: DadosRelatorio): Promise<Buffer> {
   r.columns = [{ width: 38 }, { width: 24 }, { width: 24 }];
   r.addRow([d.titulo]).font = { bold: true, size: 16, color: { argb: MARINHO } };
   r.addRows([["Período", d.periodo], ["Empresa", d.empresa?.nome ?? "Todas as empresas visíveis"], ["Obra", d.obra?.nome ?? "Todas as obras visíveis"], ["Gerado em", dataHora(d.geradoEm)], ...d.avisos.map((a) => [a]), []]);
+  if (d.recorte.length) { r.addRow(["Alcance deste relatório"]).font = { bold: true }; r.addRows([...d.recorte.map((x) => [x]), []]); }
+  /** Colunas de contagem só do que faz parte do relatório; zero onde houve filtro seria enganoso. */
+  const pares = (nome: string, itens: { nome: string; atos: number; atitudes: number }[]) => bloco([[nome, ...(d.mostra.atos ? ["Atos inseguros"] : []), ...(d.mostra.atitudes ? ["Atitudes seguras"] : [])], ...itens.map((o) => [o.nome, ...(d.mostra.atos ? [o.atos] : []), ...(d.mostra.atitudes ? [o.atitudes] : [])])]);
   const bloco = (linhas: ExcelJS.CellValue[][]) => { r.addRow(linhas[0]).font = { bold: true }; r.addRows(linhas.slice(1)); r.addRow([]); };
   bloco([["Indicador", d.anterior ? mesLongo(d.pedido.mes!) : "Período", ...(d.anterior ? [mesLongo(d.mesAnterior)] : [])], ...linhasDoResumo(d).map(([n, v, a]) => (d.anterior ? [n, v, a] : [n, v]))]);
-  bloco([["Riscos mais frequentes", "Total"], ...d.indicadores.categorias_ato.map((c) => [rotulo(CATEGORIAS_ATO, c.categoria), c.n])]);
-  bloco([["Atitudes mais reconhecidas", "Total"], ...d.indicadores.categorias_atitude.map((c) => [rotulo(CATEGORIAS_ATITUDE, c.categoria), c.n])]);
-  bloco([["Mês", "Atos inseguros", "Atitudes seguras"], ...d.indicadores.mensal.map((m) => [mesCurto(m.mes), m.atos, m.atitudes])]);
-  bloco([["Obra", "Atos inseguros", "Atitudes seguras"], ...d.indicadores.por_obra.map((o) => [o.nome, o.atos, o.atitudes])]);
+  if (d.mostra.atos) bloco([["Riscos mais frequentes", "Total"], ...d.indicadores.categorias_ato.map((c) => [rotulo(CATEGORIAS_ATO, c.categoria), c.n])]);
+  if (d.mostra.atitudes) bloco([["Atitudes mais reconhecidas", "Total"], ...d.indicadores.categorias_atitude.map((c) => [rotulo(CATEGORIAS_ATITUDE, c.categoria), c.n])]);
+  pares("Mês", d.indicadores.mensal.map((m) => ({ ...m, nome: mesCurto(m.mes) })));
+  pares("Obra", d.indicadores.por_obra);
+  if (d.indicadores.por_outra_empresa.length) pares("Outra empresa envolvida", d.indicadores.por_outra_empresa);
 
-  const a = w.addWorksheet("Atos inseguros");
-  tabela(a, [["Número", 17], ["Data e hora", 17], ["Obra", 24], ["Local", 24], ["Categoria", 26], ["Descrição", 50], ["Consequência possível", 26], ["Grave e iminente", 12], ["Risco", 12], ["Status", 22], ["Responsável", 24], ["Prazo", 13], ["Ação corretiva", 44], ["Concluído em", 17], ["Fotos", 8]],
-    d.atos.map((x) => [x.numero, local(x.criado_em), x.obras?.nome, x.local, rotulo(CATEGORIAS_ATO, x.categoria), x.descricao, x.consequencia, x.risco_iminente ? "Sim" : "Não", x.classificacao ? rotulo(RISCOS, x.classificacao) : "", rotulo(STATUS_ATO, x.status), x.responsavel_nome, pura(x.prazo), x.acao_corretiva, local(x.concluido_em), x.fotos.length]));
-  [2, 14].forEach((c) => (a.getColumn(c).numFmt = "dd/mm/yyyy hh:mm"));
-  a.getColumn(12).numFmt = "dd/mm/yyyy";
-  const t = w.addWorksheet("Atitudes seguras");
-  tabela(t, [["Número", 17], ["Data e hora", 17], ["Obra", 24], ["Local", 24], ["Reconhecido", 28], ["Função", 20], ["Categoria", 30], ["Descrição", 50], ["Status", 20], ["Fotos", 8]],
-    d.reconhecimentos.map((x) => [x.numero, local(x.criado_em), x.obras?.nome, x.local, x.reconhecido_nome, x.reconhecido_funcao, rotulo(CATEGORIAS_ATITUDE, x.categoria), x.descricao, rotulo(STATUS_RECONHECIMENTO, x.status), x.fotos.length]));
-  t.getColumn(2).numFmt = "dd/mm/yyyy hh:mm";
+  if (d.mostra.atos) {
+    const a = w.addWorksheet("Atos inseguros");
+    tabela(a, [["Número", 17], ["Data e hora", 17], ["Obra", 24], ["Local", 24], ["Categoria", 26], ["Descrição", 50], ["Consequência possível", 26], ["Grave e iminente", 12], ["Risco", 12], ["Status", 22], ["Responsável", 24], ["Prazo", 13], ["Ação corretiva", 44], ["Concluído em", 17], ["Outra empresa", 24], ["Fotos", 8]],
+      d.atos.map((x) => [x.numero, local(x.criado_em), x.obras?.nome, x.local, rotulo(CATEGORIAS_ATO, x.categoria), x.descricao, x.consequencia, x.risco_iminente ? "Sim" : "Não", x.classificacao ? rotulo(RISCOS, x.classificacao) : "", rotulo(STATUS_ATO, x.status), x.responsavel_nome, pura(x.prazo), x.acao_corretiva, local(x.concluido_em), x.outra_empresa, x.fotos.length]));
+    [2, 14].forEach((c) => (a.getColumn(c).numFmt = "dd/mm/yyyy hh:mm"));
+    a.getColumn(12).numFmt = "dd/mm/yyyy";
+  }
+  if (d.mostra.atitudes) {
+    const t = w.addWorksheet("Atitudes seguras");
+    tabela(t, [["Número", 17], ["Data e hora", 17], ["Obra", 24], ["Local", 24], ["Reconhecido", 28], ["Função", 20], ["Categoria", 30], ["Descrição", 50], ["Status", 20], ["Outra empresa", 24], ["Fotos", 8]],
+      d.reconhecimentos.map((x) => [x.numero, local(x.criado_em), x.obras?.nome, x.local, x.reconhecido_nome, x.reconhecido_funcao, rotulo(CATEGORIAS_ATITUDE, x.categoria), x.descricao, rotulo(STATUS_RECONHECIMENTO, x.status), x.outra_empresa, x.fotos.length]));
+    t.getColumn(2).numFmt = "dd/mm/yyyy hh:mm";
+  }
 
   const itens = [...d.atos.flatMap((x) => x.fotos.map((f) => ({ n: x.numero, tipo: f.tipo === "evidencia" ? "Após a correção" : "Situação encontrada", c: f.caminho }))), ...d.reconhecimentos.flatMap((x) => x.fotos.map((f) => ({ n: x.numero, tipo: "Atitude segura", c: f.caminho })))].filter((x) => d.fotos.has(x.c));
   if (itens.length) {

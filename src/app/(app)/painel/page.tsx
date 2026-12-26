@@ -3,17 +3,14 @@ import Link from "next/link";
 import { Filtros } from "@/components/filtros";
 import { BarrasCategoria, BarrasComparadas, EvolucaoMensal } from "@/components/graficos";
 import { Titulo, Vazio } from "@/components/ui";
-import { CATEGORIAS_ATITUDE, CATEGORIAS_ATO, RISCOS, STATUS_ATO, rotulo } from "@/lib/dominio";
+import { CATEGORIAS_ATITUDE, CATEGORIAS_ATO, FILTRO_CATEGORIA_ATITUDE, FILTRO_CATEGORIA_ATO, RISCOS, STATUS_ATO, rotulo } from "@/lib/dominio";
 import { buscarIndicadores } from "@/lib/indicadores";
-import { lerParametros } from "@/lib/parametros";
+import { filtroOutraEmpresa, lerParametros } from "@/lib/parametros";
 import { exigirPerfil } from "@/lib/sessao";
 import { clienteUsuario } from "@/lib/supabase/servidor";
 
 export const metadata: Metadata = { title: "Indicadores" };
-const prefixar = (p: string, m: Record<string, string>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [`${p}:${k}`, v]));
 const opcoes = (m: Record<string, string>, grupo?: string) => Object.entries(m).map(([valor, texto]) => ({ valor, texto, grupo }));
-const CAT_ATO = prefixar("ato", CATEGORIAS_ATO);
-const CAT_ATITUDE = prefixar("atitude", CATEGORIAS_ATITUDE);
 
 function Numero({ nome, valor, href, tom = "text-marinho-900", apoio }: { nome: string; valor: string | number; href?: string; tom?: string; apoio?: string }) {
   const corpo = <><span className={`block font-titulo text-4xl leading-none font-bold ${tom}`}>{valor}</span><span className="mt-1.5 block text-sm leading-tight font-medium">{nome}</span>{apoio && <span className="block text-sm text-slate-600">{apoio}</span>}</>;
@@ -28,14 +25,15 @@ export default async function Pagina({ searchParams }: PageProps<"/painel">) {
   const p = lerParametros(await searchParams);
   const f = {
     empresa: p.id("empresa"), obra: p.id("obra"), inicio: p.data("inicio"), fim: p.data("fim"),
-    categoria: p.de("categoria", { ...CAT_ATO, ...CAT_ATITUDE }), status: p.de("status", STATUS_ATO), responsavel: p.id("responsavel"),
+    categoria: p.de("categoria", { ...FILTRO_CATEGORIA_ATO, ...FILTRO_CATEGORIA_ATITUDE }), status: p.de("status", STATUS_ATO), responsavel: p.id("responsavel"), outra: p.txt("outra"),
   };
   const db = await clienteUsuario();
-  const [i, { data: empresas }, { data: obras }, { data: resp }] = await Promise.all([
+  const [i, { data: empresas }, { data: obras }, { data: resp }, { data: outras }] = await Promise.all([
     buscarIndicadores(f),
     db.from("empresas").select("id, nome").throwOnError().order("nome"),
     db.from("obras").select("id, nome").throwOnError().order("nome"),
     db.from("atos_inseguros").select("responsavel_id, responsavel_nome").throwOnError().not("responsavel_id", "is", null).order("responsavel_nome").limit(1000),
+    db.rpc("outras_empresas").throwOnError(),
   ]);
   const responsaveis = [...new Map((resp ?? []).map((r) => [r.responsavel_id!, r.responsavel_nome!]))];
   const filtrado = Object.values(f).some(Boolean);
@@ -48,9 +46,10 @@ export default async function Pagina({ searchParams }: PageProps<"/painel">) {
         ...((empresas?.length ?? 0) > 1 ? [{ nome: "empresa", rotulo: "Empresa", opcoes: empresas!.map((o) => ({ valor: o.id, texto: o.nome })) }] : []),
         { nome: "obra", rotulo: "Obra", opcoes: (obras ?? []).map((o) => ({ valor: o.id, texto: o.nome })) },
         { nome: "inicio", rotulo: "De", tipo: "date" as const }, { nome: "fim", rotulo: "Até", tipo: "date" as const },
-        { nome: "categoria", rotulo: "Categoria", opcoes: [...opcoes(CAT_ATO, "Atos inseguros"), ...opcoes(CAT_ATITUDE, "Atitudes seguras")] },
+        { nome: "categoria", rotulo: "Categoria", opcoes: [...opcoes(FILTRO_CATEGORIA_ATO, "Atos inseguros"), ...opcoes(FILTRO_CATEGORIA_ATITUDE, "Atitudes seguras")] },
         { nome: "status", rotulo: "Status (atos)", opcoes: opcoes(STATUS_ATO) },
         { nome: "responsavel", rotulo: "Responsável (atos)", opcoes: responsaveis.map(([valor, texto]) => ({ valor, texto })) },
+        ...filtroOutraEmpresa(outras),
       ]} />
       {vazio ? (
         <Vazio titulo={filtrado ? "Nenhum registro com estes filtros" : "Ainda não há registros"} acao={filtrado ? <Link href="/painel" className="botao-claro">Limpar filtros</Link> : undefined}>{filtrado ? undefined : "Os indicadores aparecem assim que a equipe começar a registrar."}</Vazio>
@@ -75,6 +74,7 @@ export default async function Pagina({ searchParams }: PageProps<"/painel">) {
             {!!i.atos && <Bloco titulo="Classificação do risco"><BarrasCategoria rotulo="Risco" cor="#1D4E89" dados={Object.entries({ ...RISCOS, sem: "Ainda não classificado" }).filter(([k]) => i.por_risco[k]).map(([k, nome]) => ({ nome, n: i.por_risco[k] }))} /></Bloco>}
             {!!i.por_obra.length && <Bloco titulo="Registros por obra"><BarrasComparadas titulo="Registros por obra" dados={i.por_obra} /></Bloco>}
             {!!i.por_empresa.length && <Bloco titulo="Registros por empresa"><BarrasComparadas titulo="Registros por empresa" dados={i.por_empresa} /></Bloco>}
+            {!!i.por_outra_empresa.length && <Bloco titulo="Registros com outras empresas" apoio="Em ordem alfabética. Só entram registros em que outra empresa foi informada."><BarrasComparadas titulo="Registros com outras empresas" dados={i.por_outra_empresa} /></Bloco>}
           </div>
           {!!i.participantes && (
             <Bloco titulo="Participação da equipe" apoio="Quem fez registros identificados, em ordem alfabética. Não é um ranking, e não mostra quem se envolveu em atos inseguros.">

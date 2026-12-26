@@ -32,6 +32,7 @@ export async function enviarAto(f: FormData): Promise<Envio> {
     p_envolvido_nome: t(f, "envolvido_nome"),
     p_risco_iminente: f.get("iminente") === "sim",
     p_anonimo: f.get("identificacao") === "anonimo",
+    p_outra_empresa: t(f, "outra_empresa"),
   }).single();
   if (error) return { erro: mensagemDeErro(error) };
   const fotos = arquivosDoFormulario(f);
@@ -52,6 +53,7 @@ export async function enviarAtitude(f: FormData): Promise<Envio> {
     p_reconhecido_id: t(f, "reconhecido_id"),
     p_reconhecido_nome: t(f, "reconhecido_nome"),
     p_reconhecido_funcao: t(f, "funcao"),
+    p_outra_empresa: t(f, "outra_empresa"),
   }).single();
   if (error) return { erro: mensagemDeErro(error) };
   const fotos = arquivosDoFormulario(f);

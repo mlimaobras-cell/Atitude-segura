@@ -17,6 +17,7 @@ function descrever(e: Evento): string[] {
       "responsavel" in d && (d.responsavel ? `Responsável: ${d.responsavel}` : "Responsável removido"),
       "prazo" in d && (d.prazo ? `Prazo: ${dataPura(d.prazo as string)}` : "Prazo removido"),
       "acao" in d && (d.acao ? `Ação corretiva: ${d.acao}` : "Ação corretiva removida"),
+      "outra_empresa" in d && (d.outra_empresa ? `Outra empresa envolvida: ${d.outra_empresa}` : "Outra empresa envolvida removida"),
       "exige_evidencia" in d && (d.exige_evidencia ? "Foto da correção passou a ser exigida" : "Foto da correção deixou de ser exigida"),
     ].filter((x): x is string => !!x);
     default: return [e.evento];

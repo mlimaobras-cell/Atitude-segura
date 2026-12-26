@@ -111,7 +111,8 @@ test("colaborador registra ato com foto, anônimo e elogio", async ({ browser })
   await caio.getByRole("link", { name: /Registrar ato inseguro/ }).click();
   await caio.getByText("Trabalho em altura").click();
   await caio.getByLabel("Onde foi?").fill("Bloco B, 3º pavimento");
-  await caio.getByLabel("O que você viu?").fill("Colega no andaime sem cinto de segurança.");
+  await caio.getByLabel("O que você viu?").fill("Colega no andaime sem cinto de segurança. Era Davi Soldador, da montadora teste.");
+  await caio.getByLabel(/Outra empresa envolvida/).fill("Montadora Teste");
   await caio.getByRole("button", { name: "Queda de pessoa" }).click();
   await caio.locator('input[type=file][multiple]').setInputFiles(foto1());
   await expect(caio.getByAltText("Foto 1")).toBeVisible();
@@ -228,6 +229,14 @@ test("gestor trata, responsável corrige, elogio é validado", async ({ browser 
   await gil.goto("/painel");
   await expect(gil.getByText("Evolução mensal")).toBeVisible();
   await tela(gil, "18-painel");
+  await expect(gil.getByRole("heading", { name: "Registros com outras empresas" })).toBeVisible();
+  await gil.goto("/atos");
+  await gil.getByRole("button", { name: /Filtros/ }).click();
+  await gil.getByLabel("Outra empresa envolvida").selectOption("Montadora Teste");
+  await gil.getByRole("button", { name: "Filtrar" }).click();
+  await expect(gil).toHaveURL(/outra=Montadora/);
+  await expect(gil.getByText("Com Montadora Teste")).toHaveCount(1);
+  await expect(gil.getByText("Quadro elétrico aberto")).toBeHidden();
   await gil.goto("/painel?categoria=ato:altura");
   await expect(gil.getByText("Riscos mais frequentes")).toBeVisible();
   await expect(gil.getByText("Atitudes mais reconhecidas")).toBeHidden();
@@ -252,6 +261,41 @@ test("relatórios em PDF e Excel", async ({ browser }) => {
       expect(tudo).not.toContain("Caio"); // quem registrou não vai para o relatório
     }
   }
+});
+
+test("relatório para auditoria oculta e declara", async ({ browser }) => {
+  const gil = await entrar(browser, "gil.gestor");
+  await gil.goto("/relatorios");
+  const form = gil.locator("section", { hasText: "Relatório para auditoria" });
+  await tela(gil, "19b-auditoria-externa");
+  const baixar = async (botao: "PDF" | "Excel", nome: string) => {
+    const [d] = await Promise.all([gil.waitForEvent("download"), form.getByRole("button", { name: botao }).click()]);
+    expect(d.suggestedFilename()).toContain("auditoria");
+    await d.saveAs(`${TELAS}/${nome}`);
+  };
+  const ler = async (nome: string) => {
+    const w = new ExcelJS.Workbook();
+    await w.xlsx.readFile(`${TELAS}/${nome}`);
+    return { abas: w.worksheets.map((x) => x.name), tudo: JSON.stringify(w.worksheets.map((x) => x.getSheetValues())) };
+  };
+  await baixar("PDF", "auditoria.pdf");
+  await baixar("Excel", "auditoria.xlsx");
+  const completo = await ler("auditoria.xlsx");
+  expect(completo.abas).toEqual(["Resumo", "Atos inseguros", "Atitudes seguras"]);
+  for (const x of ["Davi", "Caio", "ontadora"]) expect(completo.tudo).not.toContain(x);
+  for (const x of ["[nome omitido]", "[empresa omitida]", "Empresa Teste", "Informações omitidas", "fotografias (4 nos registros listados)", "AI-", "Colega no andaime"]) expect(completo.tudo).toContain(x);
+  // Com categoria, o que ficou de fora é contado e a outra parte não aparece como zero.
+  await form.getByLabel("Categoria").selectOption("ato:altura");
+  await form.getByLabel("Nomes de outras empresas").uncheck();
+  await baixar("Excel", "auditoria-altura.xlsx");
+  const altura = await ler("auditoria-altura.xlsx");
+  expect(altura.abas).toEqual(["Resumo", "Atos inseguros"]);
+  expect(altura.tudo).toContain("Há 2 registros de outras categorias");
+  expect(altura.tudo).toContain("Montadora Teste");
+  expect(altura.tudo).not.toContain("Atitudes seguras");
+  await form.getByLabel("Descrições, consequências e ações corretivas").check();
+  await baixar("Excel", "auditoria-sem-textos.xlsx");
+  expect((await ler("auditoria-sem-textos.xlsx")).tudo).not.toContain("Colega no andaime");
 });
 
 test("administrador desativa e o acesso é cortado; saída encerra a sessão", async ({ browser }) => {

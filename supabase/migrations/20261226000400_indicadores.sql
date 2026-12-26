@@ -2,7 +2,8 @@
 
 create function public.indicadores(
   p_empresa uuid default null, p_obra uuid default null, p_inicio date default null, p_fim date default null,
-  p_categoria text default null, p_status text default null, p_responsavel uuid default null)
+  p_categoria text default null, p_status text default null, p_responsavel uuid default null,
+  p_outra_empresa text default null)
 returns jsonb language sql stable security invoker set search_path = '' as $$
 with
 -- p_categoria vem como "ato:altura" ou "atitude:epi"; status e responsável só existem em atos inseguros.
@@ -16,7 +17,8 @@ atos as materialized (
     and (p_fim is null or a.criado_em < ((p_fim + 1)::timestamp at time zone 'America/Sao_Paulo'))
     and (p_categoria is null or 'ato:' || a.categoria = p_categoria)
     and (p_status is null or a.status = p_status)
-    and (p_responsavel is null or a.responsavel_id = p_responsavel)),
+    and (p_responsavel is null or a.responsavel_id = p_responsavel)
+    and (p_outra_empresa is null or a.outra_empresa = p_outra_empresa)),
 recs as materialized (
   select r.*, (r.criado_em at time zone 'America/Sao_Paulo') as quando
   from public.reconhecimentos r
@@ -25,10 +27,11 @@ recs as materialized (
     and (p_empresa is null or r.empresa_id = p_empresa) and (p_obra is null or r.obra_id = p_obra)
     and (p_inicio is null or r.criado_em >= (p_inicio::timestamp at time zone 'America/Sao_Paulo'))
     and (p_fim is null or r.criado_em < ((p_fim + 1)::timestamp at time zone 'America/Sao_Paulo'))
-    and (p_categoria is null or 'atitude:' || r.categoria = p_categoria)),
+    and (p_categoria is null or 'atitude:' || r.categoria = p_categoria)
+    and (p_outra_empresa is null or r.outra_empresa = p_outra_empresa)),
 todos as (
-  select 'ato' tipo, empresa_id, obra_id, quando from atos
-  union all select 'atitude', empresa_id, obra_id, quando from recs),
+  select 'ato' tipo, empresa_id, obra_id, outra_empresa, quando from atos
+  union all select 'atitude', empresa_id, obra_id, outra_empresa, quando from recs),
 autores as (
   select i.autor_id, i.autor_nome, 1 ato, 0 atitude from atos a join public.atos_identificacao i on i.ato_id = a.id where i.autor_id is not null
   union all select r.autor_id, r.autor_nome, 0, 1 from recs r)
@@ -54,6 +57,9 @@ select jsonb_build_object(
   'por_empresa', coalesce((select jsonb_agg(x order by nome) from (
      select e.nome, count(*) filter (where t.tipo = 'ato') atos, count(*) filter (where t.tipo = 'atitude') atitudes
      from todos t join public.empresas e on e.id = t.empresa_id group by e.id, e.nome) x), '[]'),
+  'por_outra_empresa', coalesce((select jsonb_agg(x order by lower(nome)) from (
+     select outra_empresa nome, count(*) filter (where tipo = 'ato') atos, count(*) filter (where tipo = 'atitude') atitudes
+     from todos where outra_empresa is not null group by 1) x), '[]'),
   -- Quem REGISTROU (nunca quem se envolveu), em ordem alfabética, sem posição nem anônimos.
   'por_colaborador', coalesce((select jsonb_agg(x order by nome) from (
      select max(autor_nome) nome, sum(ato) atos, sum(atitude) atitudes from autores group by autor_id) x), '[]'),

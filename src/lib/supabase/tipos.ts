@@ -65,14 +65,14 @@ isOneToOne: false
                   ]
                 },"atos_inseguros": {
                   Row: {
-                    "acao_corretiva": string | null,"anonimo": boolean,"categoria": string,"chave_envio": string,"classificacao": string | null,"concluido_em": string | null,"consequencia": string | null,"criado_em": string,"descricao": string,"empresa_id": string,"encerrado_em": string | null,"exige_evidencia": boolean,"id": string,"local": string,"numero": string,"obra_id": string,"ocorrido_em": string,"prazo": string | null,"responsavel_id": string | null,"responsavel_nome": string | null,"risco_iminente": boolean,"status": string
+                    "acao_corretiva": string | null,"anonimo": boolean,"categoria": string,"chave_envio": string,"classificacao": string | null,"concluido_em": string | null,"consequencia": string | null,"criado_em": string,"descricao": string,"empresa_id": string,"encerrado_em": string | null,"exige_evidencia": boolean,"id": string,"local": string,"numero": string,"obra_id": string,"ocorrido_em": string,"outra_empresa": string | null,"prazo": string | null,"responsavel_id": string | null,"responsavel_nome": string | null,"risco_iminente": boolean,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "acao_corretiva"?: string | null,"anonimo"?: boolean,"categoria": string,"chave_envio": string,"classificacao"?: string | null,"concluido_em"?: string | null,"consequencia"?: string | null,"criado_em"?: string,"descricao": string,"empresa_id": string,"encerrado_em"?: string | null,"exige_evidencia"?: boolean,"id"?: string,"local": string,"numero": string,"obra_id": string,"ocorrido_em"?: string,"prazo"?: string | null,"responsavel_id"?: string | null,"responsavel_nome"?: string | null,"risco_iminente"?: boolean,"status"?: string
+                    "acao_corretiva"?: string | null,"anonimo"?: boolean,"categoria": string,"chave_envio": string,"classificacao"?: string | null,"concluido_em"?: string | null,"consequencia"?: string | null,"criado_em"?: string,"descricao": string,"empresa_id": string,"encerrado_em"?: string | null,"exige_evidencia"?: boolean,"id"?: string,"local": string,"numero": string,"obra_id": string,"ocorrido_em"?: string,"outra_empresa"?: string | null,"prazo"?: string | null,"responsavel_id"?: string | null,"responsavel_nome"?: string | null,"risco_iminente"?: boolean,"status"?: string
                   }
                   Update: {
-                    "acao_corretiva"?: string | null,"anonimo"?: boolean,"categoria"?: string,"chave_envio"?: string,"classificacao"?: string | null,"concluido_em"?: string | null,"consequencia"?: string | null,"criado_em"?: string,"descricao"?: string,"empresa_id"?: string,"encerrado_em"?: string | null,"exige_evidencia"?: boolean,"id"?: string,"local"?: string,"numero"?: string,"obra_id"?: string,"ocorrido_em"?: string,"prazo"?: string | null,"responsavel_id"?: string | null,"responsavel_nome"?: string | null,"risco_iminente"?: boolean,"status"?: string
+                    "acao_corretiva"?: string | null,"anonimo"?: boolean,"categoria"?: string,"chave_envio"?: string,"classificacao"?: string | null,"concluido_em"?: string | null,"consequencia"?: string | null,"criado_em"?: string,"descricao"?: string,"empresa_id"?: string,"encerrado_em"?: string | null,"exige_evidencia"?: boolean,"id"?: string,"local"?: string,"numero"?: string,"obra_id"?: string,"ocorrido_em"?: string,"outra_empresa"?: string | null,"prazo"?: string | null,"responsavel_id"?: string | null,"responsavel_nome"?: string | null,"risco_iminente"?: boolean,"status"?: string
                   }
                   Relationships: [
                     {
@@ -263,14 +263,14 @@ isOneToOne: false
                   ]
                 },"reconhecimentos": {
                   Row: {
-                    "autor_id": string,"autor_nome": string,"categoria": string,"chave_envio": string,"criado_em": string,"descricao": string,"empresa_id": string,"foto_publica": boolean,"id": string,"local": string,"motivo": string | null,"numero": string,"obra_id": string,"ocorrido_em": string,"reconhecido_funcao": string | null,"reconhecido_id": string | null,"reconhecido_nome": string,"status": string,"validado_em": string | null,"validado_por": string | null
+                    "autor_id": string,"autor_nome": string,"categoria": string,"chave_envio": string,"criado_em": string,"descricao": string,"empresa_id": string,"foto_publica": boolean,"id": string,"local": string,"motivo": string | null,"numero": string,"obra_id": string,"ocorrido_em": string,"outra_empresa": string | null,"reconhecido_funcao": string | null,"reconhecido_id": string | null,"reconhecido_nome": string,"status": string,"validado_em": string | null,"validado_por": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "autor_id": string,"autor_nome": string,"categoria": string,"chave_envio": string,"criado_em"?: string,"descricao": string,"empresa_id": string,"foto_publica"?: boolean,"id"?: string,"local": string,"motivo"?: string | null,"numero": string,"obra_id": string,"ocorrido_em"?: string,"reconhecido_funcao"?: string | null,"reconhecido_id"?: string | null,"reconhecido_nome": string,"status"?: string,"validado_em"?: string | null,"validado_por"?: string | null
+                    "autor_id": string,"autor_nome": string,"categoria": string,"chave_envio": string,"criado_em"?: string,"descricao": string,"empresa_id": string,"foto_publica"?: boolean,"id"?: string,"local": string,"motivo"?: string | null,"numero": string,"obra_id": string,"ocorrido_em"?: string,"outra_empresa"?: string | null,"reconhecido_funcao"?: string | null,"reconhecido_id"?: string | null,"reconhecido_nome": string,"status"?: string,"validado_em"?: string | null,"validado_por"?: string | null
                   }
                   Update: {
-                    "autor_id"?: string,"autor_nome"?: string,"categoria"?: string,"chave_envio"?: string,"criado_em"?: string,"descricao"?: string,"empresa_id"?: string,"foto_publica"?: boolean,"id"?: string,"local"?: string,"motivo"?: string | null,"numero"?: string,"obra_id"?: string,"ocorrido_em"?: string,"reconhecido_funcao"?: string | null,"reconhecido_id"?: string | null,"reconhecido_nome"?: string,"status"?: string,"validado_em"?: string | null,"validado_por"?: string | null
+                    "autor_id"?: string,"autor_nome"?: string,"categoria"?: string,"chave_envio"?: string,"criado_em"?: string,"descricao"?: string,"empresa_id"?: string,"foto_publica"?: boolean,"id"?: string,"local"?: string,"motivo"?: string | null,"numero"?: string,"obra_id"?: string,"ocorrido_em"?: string,"outra_empresa"?: string | null,"reconhecido_funcao"?: string | null,"reconhecido_id"?: string | null,"reconhecido_nome"?: string,"status"?: string,"validado_em"?: string | null,"validado_por"?: string | null
                   }
                   Relationships: [
                     {
@@ -341,12 +341,12 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "criar_ato_inseguro":
-{ Args: { "p_anonimo"?: boolean,"p_categoria": string,"p_chave": string,"p_consequencia"?: string,"p_descricao": string,"p_envolvido_id"?: string,"p_envolvido_nome"?: string,"p_local": string,"p_obra": string,"p_risco_iminente"?: boolean }; Returns: {
+{ Args: { "p_anonimo"?: boolean,"p_categoria": string,"p_chave": string,"p_consequencia"?: string,"p_descricao": string,"p_envolvido_id"?: string,"p_envolvido_nome"?: string,"p_local": string,"p_obra": string,"p_outra_empresa"?: string,"p_risco_iminente"?: boolean }; Returns: {
               "id": string,"numero": string,"repetido": boolean
             }[]
                            },
 "criar_reconhecimento":
-{ Args: { "p_categoria": string,"p_chave": string,"p_descricao": string,"p_local": string,"p_obra": string,"p_reconhecido_funcao"?: string,"p_reconhecido_id"?: string,"p_reconhecido_nome"?: string }; Returns: {
+{ Args: { "p_categoria": string,"p_chave": string,"p_descricao": string,"p_local": string,"p_obra": string,"p_outra_empresa"?: string,"p_reconhecido_funcao"?: string,"p_reconhecido_id"?: string,"p_reconhecido_nome"?: string }; Returns: {
               "id": string,"numero": string,"repetido": boolean
             }[]
                            },
@@ -354,7 +354,7 @@ isOneToOne: false
 { Args: { "p_dias"?: number,"p_obra"?: string }; Returns: Json
                            },
 "indicadores":
-{ Args: { "p_categoria"?: string,"p_empresa"?: string,"p_fim"?: string,"p_inicio"?: string,"p_obra"?: string,"p_responsavel"?: string,"p_status"?: string }; Returns: Json
+{ Args: { "p_categoria"?: string,"p_empresa"?: string,"p_fim"?: string,"p_inicio"?: string,"p_obra"?: string,"p_outra_empresa"?: string,"p_responsavel"?: string,"p_status"?: string }; Returns: Json
                            },
 "instalado":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -369,6 +369,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "contato_nome": string,"contato_telefone": string,"empresa_id": string,"empresa_nome": string,"id": string,"nome": string,"permite_anonimo": boolean
             }[]
+                           },
+"outras_empresas":
+{ Args: Record<PropertyKey, never>; Returns: string[]
                            },
 "pessoas_da_obra":
 { Args: { "p_obra": string }; Returns: {
@@ -413,7 +416,7 @@ isOneToOne: false
 { Args: { "p_id": string }; Returns: undefined
                            },
 "tratar_ato":
-{ Args: { "p_acao"?: string,"p_ato": string,"p_classificacao"?: string,"p_comentario"?: string,"p_exige_evidencia"?: boolean,"p_prazo"?: string,"p_responsavel"?: string,"p_status": string }; Returns: undefined
+{ Args: { "p_acao"?: string,"p_ato": string,"p_classificacao"?: string,"p_comentario"?: string,"p_exige_evidencia"?: boolean,"p_outra_empresa"?: string,"p_prazo"?: string,"p_responsavel"?: string,"p_status": string }; Returns: undefined
                            },
 "validar_reconhecimento":
 { Args: { "p_aprovar": boolean,"p_foto_publica"?: boolean,"p_id": string,"p_motivo"?: string }; Returns: undefined

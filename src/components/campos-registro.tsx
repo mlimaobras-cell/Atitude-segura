@@ -35,6 +35,17 @@ export function CampoObra({ obras, obra, mudar }: { obras: ObraOpcao[]; obra: Ob
   );
 }
 
+/** Texto livre com sugestões das empresas já citadas. O banco unifica maiúsculas e espaços. */
+export function CampoOutraEmpresa({ sugestoes, valor, dica }: { sugestoes: string[]; valor?: string | null; dica?: string }) {
+  return (
+    <div><label className="rotulo" htmlFor="outra_empresa">Outra empresa envolvida <span className="font-normal text-slate-600">(opcional)</span></label>
+      <input id="outra_empresa" name="outra_empresa" className="campo" list="outras-empresas" autoComplete="off" minLength={2} maxLength={120} defaultValue={valor ?? ""} placeholder="ex.: nome da terceirizada" aria-describedby={dica ? "outra-dica" : undefined} />
+      <datalist id="outras-empresas">{sugestoes.map((s) => <option key={s} value={s} />)}</datalist>
+      {dica && <p id="outra-dica" className="mt-1 text-sm text-slate-600">{dica}</p>}
+    </div>
+  );
+}
+
 export function CampoCategoria({ nome, opcoes, cor, titulo }: { nome: string; opcoes: Record<string, string>; cor: "laranja" | "verde"; titulo: string }) {
   const marcado = cor === "laranja" ? "has-checked:border-laranja-700 has-checked:bg-laranja-50 has-checked:text-laranja-800" : "has-checked:border-verde-700 has-checked:bg-verde-50 has-checked:text-verde-800";
   return (

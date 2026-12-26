@@ -12,8 +12,9 @@ const s = StyleSheet.create({
   h1: { fontSize: 20, fontFamily: "Helvetica-Bold", lineHeight: 1.2 },
   h2: { fontSize: 13, fontFamily: "Helvetica-Bold", color: MARINHO, marginTop: 16, marginBottom: 6 },
   negrito: { fontFamily: "Helvetica-Bold" },
-  linha: { flexDirection: "row", borderBottomWidth: 0.5, borderColor: LINHA, paddingVertical: 4, lineHeight: 1.3 },
-  cartao: { borderWidth: 0.75, borderColor: LINHA, borderRadius: 4, padding: 9, marginBottom: 8, lineHeight: 1.35 },
+  // Com lineHeight, repita fontSize: sem ele, a altura é calculada sobre o padrão de 18 pt.
+  linha: { fontSize: 9.5, flexDirection: "row", borderBottomWidth: 0.5, borderColor: LINHA, paddingVertical: 4, lineHeight: 1.3 },
+  cartao: { fontSize: 9.5, borderWidth: 0.75, borderColor: LINHA, borderRadius: 4, padding: 9, marginBottom: 8, lineHeight: 1.35 },
   rodape: { position: "absolute", bottom: 22, left: 36, right: 36, flexDirection: "row", justifyContent: "space-between", fontSize: 8, color: CINZA },
 });
 /** A fonte padrão do PDF não tem emojis nem símbolos raros; eles sairiam como caracteres trocados. */
@@ -35,6 +36,9 @@ function Fotos({ d, caminhos, legenda }: { d: DadosRelatorio; caminhos: string[]
     {/* eslint-disable-next-line jsx-a11y/alt-text */}
     <View style={{ flexDirection: "row", gap: 6 }}>{lista.map((c) => <Image key={c} src={{ data: d.fotos.get(c)!, format: "jpg" }} style={{ width: 160, height: 120, borderRadius: 3 }} />)}</View></View>;
 }
+const FotosOmitidas = ({ d, n }: { d: DadosRelatorio; n: number }) => (n > 0 && d.pedido.ocultar.includes("fotos") ? <Text style={{ fontSize: 8, color: CINZA, marginTop: 4 }}>{n === 1 ? "1 fotografia omitida" : `${n} fotografias omitidas`}</Text> : null);
+/** Só conta o que faz parte do relatório; mostrar zero onde houve filtro seria enganoso. */
+const totais = (d: DadosRelatorio, x: { atos: number; atitudes: number }) => [d.mostra.atos && `Atos inseguros: ${x.atos}`, d.mostra.atitudes && `Atitudes seguras: ${x.atitudes}`].filter(Boolean).join("     ");
 /** Cartões curtos não são cortados entre páginas; os muito longos precisam poder quebrar. */
 const longo = (...v: (string | null)[]) => v.join("").length > 1200;
 const Par = ({ n, v }: { n: string; v: string }) => <Text><Text style={{ color: CINZA }}>{n}: </Text>{t(v)}</Text>;
@@ -56,45 +60,54 @@ function Relatorio({ d }: { d: DadosRelatorio }) {
           <View style={{ flex: 1 }}><Par n="Obra" v={d.obra ? [d.obra.nome, d.obra.cidade].filter(Boolean).join(", ") : "Todas as obras visíveis"} /><Par n="Gerado em" v={dataHora(d.geradoEm)} /></View>
         </View>
         {d.avisos.map((a) => <Text key={a} style={{ marginTop: 8, padding: 6, backgroundColor: "#FEF4EA" }}>{a}</Text>)}
+        {d.recorte.length > 0 && <View style={{ marginTop: 12, padding: 9, borderWidth: 0.75, borderColor: MARINHO, borderRadius: 4, fontSize: 9.5, lineHeight: 1.35 }} wrap={false}>
+          <Text style={[s.negrito, { color: MARINHO, marginBottom: 3 }]}>Alcance deste relatório</Text>
+          {d.recorte.map((x) => <Text key={x}>• {t(x)}</Text>)}
+        </View>}
         <Text style={s.h2}>Indicadores</Text>
         <View style={s.linha}><Text style={[s.negrito, { flex: 3 }]}> </Text><Text style={[s.negrito, { flex: 1.3, textAlign: "right" }]}>{comparado ? mesLongo(d.pedido.mes!) : "Período"}</Text>{comparado && <Text style={[s.negrito, { flex: 1.3, textAlign: "right" }]}>{mesLongo(d.mesAnterior)}</Text>}</View>
         {linhasDoResumo(d).map(([n, v, a]) => <View key={n} style={s.linha}><Text style={{ flex: 3 }}>{n}</Text><Text style={[s.negrito, { flex: 1.3, textAlign: "right" }]}>{v}</Text>{comparado && <Text style={{ flex: 1.3, textAlign: "right" }}>{a}</Text>}</View>)}
         <Text style={{ fontSize: 8, color: CINZA, marginTop: 3 }}>Situação atual dos registros feitos em cada período.</Text>
         {(i.categorias_ato.length > 0 || i.categorias_atitude.length > 0) && (
           <View style={{ flexDirection: "row", gap: 24 }}>
-            <View style={{ flex: 1 }}><Text style={s.h2}>Riscos mais frequentes</Text>{i.categorias_ato.length ? <Barras cor={LARANJA} dados={i.categorias_ato.map((c) => [rotulo(CATEGORIAS_ATO, c.categoria), c.n])} /> : <Text>Nenhum registro.</Text>}</View>
-            <View style={{ flex: 1 }}><Text style={s.h2}>Atitudes mais reconhecidas</Text>{i.categorias_atitude.length ? <Barras cor={VERDE} dados={i.categorias_atitude.map((c) => [rotulo(CATEGORIAS_ATITUDE, c.categoria), c.n])} /> : <Text>Nenhum registro.</Text>}</View>
+            {d.mostra.atos && <View style={{ flex: 1 }}><Text style={s.h2}>Riscos mais frequentes</Text>{i.categorias_ato.length ? <Barras cor={LARANJA} dados={i.categorias_ato.map((c) => [rotulo(CATEGORIAS_ATO, c.categoria), c.n])} /> : <Text>Nenhum registro.</Text>}</View>}
+            {d.mostra.atitudes && <View style={{ flex: 1 }}><Text style={s.h2}>Atitudes mais reconhecidas</Text>{i.categorias_atitude.length ? <Barras cor={VERDE} dados={i.categorias_atitude.map((c) => [rotulo(CATEGORIAS_ATITUDE, c.categoria), c.n])} /> : <Text>Nenhum registro.</Text>}</View>}
           </View>
         )}
-        {i.mensal.length > 1 && <View wrap={false}><Text style={s.h2}>Evolução mensal</Text>{i.mensal.slice(-12).map((m) => <View key={m.mes} style={s.linha}><Text style={{ flex: 2 }}>{mesCurto(m.mes)}</Text><Text style={{ flex: 2 }}>Atos inseguros: {m.atos}</Text><Text style={{ flex: 2 }}>Atitudes seguras: {m.atitudes}</Text></View>)}</View>}
-        {!d.pedido.obra && i.por_obra.length > 1 && <View><Text style={s.h2}>Registros por obra</Text>{i.por_obra.map((o, k) => <View key={k} style={s.linha} wrap={false}><Text style={{ flex: 3 }}>{t(o.nome)}</Text><Text style={{ flex: 2 }}>Atos inseguros: {o.atos}</Text><Text style={{ flex: 2 }}>Atitudes seguras: {o.atitudes}</Text></View>)}</View>}
+        {i.mensal.length > 1 && <View wrap={false}><Text style={s.h2}>Evolução mensal</Text>{i.mensal.slice(-12).map((m) => <View key={m.mes} style={s.linha}><Text style={{ flex: 2 }}>{mesCurto(m.mes)}</Text><Text style={{ flex: 4 }}>{totais(d, m)}</Text></View>)}</View>}
+        {!d.pedido.obra && i.por_obra.length > 1 && <View><Text style={s.h2}>Registros por obra</Text>{i.por_obra.map((o, k) => <View key={k} style={s.linha} wrap={false}><Text style={{ flex: 3 }}>{t(o.nome)}</Text><Text style={{ flex: 4 }}>{totais(d, o)}</Text></View>)}</View>}
+        {i.por_outra_empresa.length > 0 && <View><Text style={s.h2}>Registros com outras empresas</Text>{i.por_outra_empresa.map((o) => <View key={o.nome} style={s.linha} wrap={false}><Text style={{ flex: 3 }}>{t(o.nome)}</Text><Text style={{ flex: 4 }}>{totais(d, o)}</Text></View>)}</View>}
 
-        <Text style={s.h2} break={d.atos.length > 0}>Atos inseguros ({i.atos})</Text>
-        {!d.atos.length && <Text>Nenhum ato inseguro registrado no período.</Text>}
+        {d.mostra.atos && <Text style={s.h2} break={d.atos.length > 0}>Atos inseguros ({i.atos})</Text>}
+        {d.mostra.atos && !d.atos.length && <Text>Nenhum ato inseguro registrado no período.</Text>}
         {d.atos.map((a) => (
           <View key={a.id} wrap={longo(a.descricao, a.acao_corretiva)} style={[s.cartao, { borderLeftWidth: 3, borderLeftColor: LARANJA }]}>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }} minPresenceAhead={60}><Text style={s.negrito}>{a.numero} · {rotulo(CATEGORIAS_ATO, a.categoria)}</Text><Text style={s.negrito}>{rotulo(STATUS_ATO, a.status)}</Text></View>
             <Text style={{ color: CINZA }}>{dataHora(a.criado_em)} · {t(a.obras?.nome)} · {t(a.local)}</Text>
             <Text style={{ marginTop: 4 }}>{t(a.descricao)}</Text>
+            {a.outra_empresa && <Par n="Outra empresa envolvida" v={a.outra_empresa} />}
             {a.consequencia && <Par n="Consequência possível" v={a.consequencia} />}
             <Par n="Risco" v={(a.classificacao ? rotulo(RISCOS, a.classificacao) : "Ainda não classificado") + (a.risco_iminente ? " (relatado como grave e iminente)" : "")} />
             {a.acao_corretiva && <Par n="Ação corretiva" v={a.acao_corretiva} />}
             {a.responsavel_nome && <Par n="Responsável" v={`${a.responsavel_nome}${a.prazo ? `, prazo ${dataPura(a.prazo)}` : ""}${a.concluido_em ? `, concluído em ${data(a.concluido_em)}` : ""}`} />}
             <Fotos d={d} caminhos={a.fotos.filter((f) => f.tipo === "registro").map((f) => f.caminho)} legenda="Situação encontrada" />
             <Fotos d={d} caminhos={a.fotos.filter((f) => f.tipo === "evidencia").map((f) => f.caminho)} legenda="Após a correção" />
+            <FotosOmitidas d={d} n={a.fotos.length} />
           </View>
         ))}
-        <Text style={s.h2}>Atitudes seguras ({i.atitudes})</Text>
-        {!d.reconhecimentos.length && <Text>Nenhuma atitude segura registrada no período.</Text>}
+        {d.mostra.atitudes && <Text style={s.h2}>Atitudes seguras ({i.atitudes})</Text>}
+        {d.mostra.atitudes && !d.reconhecimentos.length && <Text>Nenhuma atitude segura registrada no período.</Text>}
         {d.reconhecimentos.map((r) => (
           <View key={r.id} wrap={longo(r.descricao)} style={[s.cartao, { borderLeftWidth: 3, borderLeftColor: VERDE }]}>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }} minPresenceAhead={40}><Text style={s.negrito}>{r.numero} · {t(r.reconhecido_nome)}{r.reconhecido_funcao ? `, ${t(r.reconhecido_funcao)}` : ""}</Text><Text>{rotulo(STATUS_RECONHECIMENTO, r.status)}</Text></View>
             <Text style={{ color: CINZA }}>{data(r.criado_em)} · {t(r.obras?.nome)} · {rotulo(CATEGORIAS_ATITUDE, r.categoria)}</Text>
             <Text style={{ marginTop: 4 }}>{t(r.descricao)}</Text>
+            {r.outra_empresa && <Par n="Outra empresa envolvida" v={r.outra_empresa} />}
             <Fotos d={d} caminhos={r.fotos.map((f) => f.caminho)} legenda="Foto" />
+            <FotosOmitidas d={d} n={r.fotos.length} />
           </View>
         ))}
-        <View style={s.rodape} fixed><Text>Atitude Segura · uso interno, contém dados protegidos pela LGPD</Text><Text render={({ pageNumber, totalPages }) => `${pageNumber} de ${totalPages}`} /></View>
+        <View style={s.rodape} fixed><Text>{d.pedido.tipo === "externo" ? "Atitude Segura · recorte: veja na primeira página o que foi filtrado e omitido" : "Atitude Segura · uso interno, contém dados protegidos pela LGPD"}</Text><Text render={({ pageNumber, totalPages }) => `${pageNumber} de ${totalPages}`} /></View>
       </Page>
     </Document>
   );

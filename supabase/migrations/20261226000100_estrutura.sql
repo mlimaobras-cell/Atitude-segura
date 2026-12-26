@@ -74,6 +74,8 @@ create table public.atos_inseguros (
     'organizacao','epi','protecao_coletiva','maquinas','procedimentos','outros')),
   descricao text not null check (char_length(btrim(descricao)) between 5 and 2000),
   consequencia text check (char_length(consequencia) <= 500),
+  -- Outra empresa envolvida (ex.: terceirizada). É só um dado do registro: não dá acesso a ninguém.
+  outra_empresa text check (char_length(outra_empresa) between 2 and 120),
   risco_iminente boolean not null default false,
   anonimo boolean not null default false,
   status text not null default 'novo' check (status in (
@@ -120,6 +122,8 @@ create table public.reconhecimentos (
     'epi','altura','organizacao','prevencao','procedimentos','identificacao_riscos','lideranca','ajuda_colegas',
     'ferramentas','proatividade','outros')),
   descricao text not null check (char_length(btrim(descricao)) between 5 and 2000),
+  -- Outra empresa envolvida (ex.: terceirizada). É só um dado do registro: não dá acesso a ninguém.
+  outra_empresa text check (char_length(outra_empresa) between 2 and 120),
   autor_id uuid not null references public.usuarios (id),
   autor_nome text not null,
   status text not null default 'aguardando' check (status in ('aguardando','validado','nao_validado')),

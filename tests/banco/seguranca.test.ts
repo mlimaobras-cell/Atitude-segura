@@ -226,3 +226,26 @@ it("indicadores batem com os registros e não citam envolvidos", async () => {
   const f = await ok(adminB.db.rpc("indicadores", { p_obra: b1, p_categoria: "ato:eletrica" }));
   expect([f.atos, f.atitudes]).toEqual([1, 0]);
 });
+
+describe("outra empresa envolvida", () => {
+  it("é opcional, unifica a grafia, filtra e não dá acesso a ninguém", async () => {
+    const nome = `Montadora ${uuid().slice(0, 6)}`;
+    const um = await ok(ato(colab, a1, { p_outra_empresa: nome }));
+    const dois = await ok(ato(colab, a1, { p_outra_empresa: `  ${nome.toUpperCase().replace(" ", "   ")} ` }));
+    await ok(reconhecer(colab, a1, { p_reconhecido_nome: "Maria Souza", p_outra_empresa: nome }));
+    const propria = (await ok(servidor.from("empresas").select("nome").eq("id", empA).single())).nome;
+    const tres = await ok(ato(colab, a1, { p_outra_empresa: propria }));
+    const gravado = async (id: string) => (await ok(gestor.db.from("atos_inseguros").select("outra_empresa").eq("id", id).single())).outra_empresa;
+    expect([await gravado(um.id), await gravado(dois.id), await gravado(tres.id)]).toEqual([nome, nome, null]);
+    const i = await ok(gestor.db.rpc("indicadores", { p_outra_empresa: nome }));
+    expect([i.atos, i.atitudes]).toEqual([2, 1]);
+    expect(i.por_outra_empresa).toEqual([{ nome, atos: 2, atitudes: 1 }]);
+    expect(await ok(colab.db.rpc("outras_empresas"))).toContain(nome);
+    expect(await ok(colabB.db.rpc("outras_empresas"))).not.toContain(nome);
+    expect((await novoCliente().rpc("outras_empresas")).error).toBeTruthy();
+    // A gestão corrige na tratativa, e a mudança fica no histórico.
+    expect((await gestor.db.rpc("tratar_ato", { p_ato: um.id, p_status: "em_analise", p_outra_empresa: "Outra Ltda" })).error).toBeNull();
+    expect(await gravado(um.id)).toBe("Outra Ltda");
+    expect(JSON.stringify(await ok(gestor.db.from("historico").select("detalhe").eq("ato_id", um.id)))).toContain("Outra Ltda");
+  });
+});

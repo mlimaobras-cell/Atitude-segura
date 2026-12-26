@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
+import { CampoOutraEmpresa } from "@/components/campos-registro";
 import { CampoFotos, type Foto } from "@/components/fotos-campo";
 import { Aviso } from "@/components/ui";
 import { RISCOS, STATUS_ATO, TRANSICOES, type StatusAto } from "@/lib/dominio";
@@ -8,9 +9,9 @@ import { hojeISO } from "@/lib/datas";
 import type { Resultado } from "@/lib/erros";
 import { andamento, tratar } from "./acoes";
 
-type Ato = { id: string; status: string; classificacao: string | null; responsavel_id: string | null; responsavel_nome: string | null; prazo: string | null; acao_corretiva: string | null; exige_evidencia: boolean };
+type Ato = { id: string; status: string; classificacao: string | null; responsavel_id: string | null; responsavel_nome: string | null; prazo: string | null; acao_corretiva: string | null; exige_evidencia: boolean; outra_empresa: string | null };
 
-export function Tratativa({ ato, responsaveis, gestao }: { ato: Ato; responsaveis: { id: string; nome: string; funcao: string | null }[]; gestao: boolean }) {
+export function Tratativa({ ato, responsaveis, gestao, outrasEmpresas }: { outrasEmpresas: string[]; ato: Ato; responsaveis: { id: string; nome: string; funcao: string | null }[]; gestao: boolean }) {
   const atual = ato.status as StatusAto;
   const [status, setStatus] = useState<StatusAto>(atual);
   const [fotos, setFotos] = useState<Foto[]>([]);
@@ -63,6 +64,7 @@ export function Tratativa({ ato, responsaveis, gestao }: { ato: Ato; responsavei
           <div><label className="rotulo" htmlFor="acao">Ação corretiva</label>
             <textarea id="acao" name="acao" className="campo" rows={3} maxLength={2000} defaultValue={ato.acao_corretiva ?? ""} required={comPlano} placeholder="O que precisa ser feito para eliminar o risco" /></div>
           <label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" name="exige_evidencia" value="sim" defaultChecked={ato.exige_evidencia} className="size-5 accent-marinho-900" /> Exigir foto da correção para concluir</label>
+          <CampoOutraEmpresa sugestoes={outrasEmpresas} valor={ato.outra_empresa} />
         </>
       )}
       {/* Com o registro fechado, os dados da tratativa vão ocultos, sem mudança. */}
@@ -70,7 +72,7 @@ export function Tratativa({ ato, responsaveis, gestao }: { ato: Ato; responsavei
         <>
           <input type="hidden" name="classificacao" value={ato.classificacao ?? ""} /><input type="hidden" name="responsavel" value={ato.responsavel_id ?? ""} />
           <input type="hidden" name="prazo" value={ato.prazo ?? ""} /><input type="hidden" name="acao" value={ato.acao_corretiva ?? ""} />
-          <input type="hidden" name="exige_evidencia" value={ato.exige_evidencia ? "sim" : ""} />
+          <input type="hidden" name="exige_evidencia" value={ato.exige_evidencia ? "sim" : ""} /><input type="hidden" name="outra_empresa" value={ato.outra_empresa ?? ""} />
         </>
       )}
       <div><label className="rotulo" htmlFor="status">Status</label>

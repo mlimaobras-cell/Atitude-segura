@@ -10,7 +10,8 @@ export function TextoPrivacidade({ contato }: { contato?: string | null }) {
       <section><h2>Quem pode ver</h2><ul>
         <li>Atos inseguros: quem registrou, os gestores da obra e a Segurança do Trabalho. O responsável pela correção vê a situação, mas não vê quem registrou nem quem estava envolvido.</li>
         <li>Atitudes seguras: depois de validadas, aparecem para os colegas da empresa em Destaques. A foto só aparece se for liberada na validação.</li>
-        <li>O nome de pessoas envolvidas em atos inseguros não aparece em painéis nem em relatórios.</li></ul></section>
+        <li>O nome de pessoas envolvidas em atos inseguros não aparece em painéis nem em relatórios.</li>
+        <li>A empresa pode gerar relatórios para auditorias e fiscalizações. Neles, os nomes de pessoas e as fotos vêm ocultos por padrão.</li></ul></section>
       <section><h2>Registro anônimo</h2><p>Quando a empresa permite, o registro anônimo é gravado sem nenhuma ligação com o seu usuário, e não é possível recuperar depois quem o fez. Evite escrever detalhes que identifiquem você. Os servidores de hospedagem guardam por tempo limitado registros técnicos de acesso, que não ficam disponíveis no aplicativo.</p></section>
       <section><h2>Fotos</h2><p>Fotografe a situação, evitando rostos e crachás sempre que possível. O aplicativo remove da foto a localização e os dados do aparelho.</p></section>
       <section><h2>Seus direitos</h2><p>Você pode pedir acesso, correção ou informações sobre o uso dos seus dados, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018). {contato ? <>Contato: <b>{contato}</b>.</> : "Procure a Segurança do Trabalho ou o encarregado de dados da sua empresa."}</p></section>

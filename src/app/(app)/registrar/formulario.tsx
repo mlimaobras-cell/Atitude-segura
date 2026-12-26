@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CircleCheck, LoaderCircle, OctagonAlert, Phone } from "lucide-react";
-import { CampoCategoria, CampoObra, CampoPessoa, type ObraOpcao, type PessoaOpcao } from "@/components/campos-registro";
+import { CampoCategoria, CampoObra, CampoOutraEmpresa, CampoPessoa, type ObraOpcao, type PessoaOpcao } from "@/components/campos-registro";
 import { CampoFotos, type Foto } from "@/components/fotos-campo";
 import { Aviso, Faixa } from "@/components/ui";
 import { CATEGORIAS_ATITUDE, CATEGORIAS_ATO, CONSEQUENCIAS } from "@/lib/dominio";
@@ -23,7 +23,7 @@ function PerigoImediato({ obra }: { obra: ObraOpcao }) {
   );
 }
 
-export function FormularioRegistro({ tipo, obras, nome }: { tipo: "ato" | "atitude"; obras: ObraOpcao[]; nome: string }) {
+export function FormularioRegistro({ tipo, obras, nome, outrasEmpresas }: { tipo: "ato" | "atitude"; obras: ObraOpcao[]; nome: string; outrasEmpresas: string[] }) {
   const [obra, setObra] = useState(obras[0]);
   const [pessoas, setPessoas] = useState<PessoaOpcao[]>([]);
   const [fotos, setFotos] = useState<Foto[]>([]);
@@ -119,6 +119,7 @@ export function FormularioRegistro({ tipo, obras, nome }: { tipo: "ato" | "atitu
         <CampoFotos fotos={fotos} mudar={setFotos} />
       </div>
       {ato && <CampoPessoa key={obra.id} id="envolvido" rotulo="Pessoa envolvida (opcional)" pessoas={pessoas} dica="Só a gestão da obra e a Segurança do Trabalho veem este nome. O objetivo é orientar, não punir." />}
+      <CampoOutraEmpresa sugestoes={outrasEmpresas} dica={`Preencha só se a situação envolve uma empresa além da ${obra.empresa_nome}.`} />
       {ato && obra.permite_anonimo ? (
         <fieldset>
           <legend className="rotulo">Quem está registrando?</legend>

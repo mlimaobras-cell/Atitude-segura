@@ -30,6 +30,11 @@ export const CATEGORIAS_ATITUDE = {
   outros: "Outros",
 } as const;
 
+const prefixar = (p: string, m: Record<string, string>) => Object.fromEntries(Object.entries(m).map(([k, v]) => [`${p}:${k}`, v]));
+/** Nos filtros que juntam os dois tipos, a categoria leva o tipo na frente: "ato:epi" é diferente de "atitude:epi". */
+export const FILTRO_CATEGORIA_ATO = prefixar("ato", CATEGORIAS_ATO);
+export const FILTRO_CATEGORIA_ATITUDE = prefixar("atitude", CATEGORIAS_ATITUDE);
+
 export const CONSEQUENCIAS = [
   "Queda de pessoa",
   "Queda de material",

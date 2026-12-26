@@ -59,10 +59,31 @@ language sql stable security definer set search_path = '' as $$
   where o.id in (select privado.obras_registro()) order by e.nome, o.nome
 $$;
 
+-- Nomes de outras empresas já usados nos registros: sugestões do formulário e opções dos filtros.
+create function public.outras_empresas() returns setof text
+language sql stable security definer set search_path = '' as $$
+  select x.nome from (
+    select a.outra_empresa nome from public.atos_inseguros a where a.empresa_id in (select privado.empresas_visiveis())
+    union select r.outra_empresa from public.reconhecimentos r where r.empresa_id in (select privado.empresas_visiveis())) x
+  where x.nome is not null order by lower(x.nome)
+$$;
+
+-- Reaproveita a grafia já usada ("montadora x" vira "Montadora X"), para o filtro não se dividir.
+create function privado.nome_outra_empresa(p_empresa uuid, p_nome text) returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare v text := nullif(btrim(regexp_replace(p_nome, '\s+', ' ', 'g')), '');
+begin
+  if v is null or exists (select 1 from public.empresas e where e.id = p_empresa and lower(e.nome) = lower(v)) then return null; end if;
+  if char_length(v) not between 2 and 120 then raise exception 'Informe o nome da empresa com 2 a 120 letras.'; end if;
+  return coalesce(
+    (select a.outra_empresa from public.atos_inseguros a where a.empresa_id = p_empresa and lower(a.outra_empresa) = lower(v) limit 1),
+    (select r.outra_empresa from public.reconhecimentos r where r.empresa_id = p_empresa and lower(r.outra_empresa) = lower(v) limit 1), v);
+end $$;
+
 create function public.criar_ato_inseguro(
   p_chave uuid, p_obra uuid, p_local text, p_categoria text, p_descricao text, p_consequencia text default null,
   p_envolvido_id uuid default null, p_envolvido_nome text default null, p_risco_iminente boolean default false,
-  p_anonimo boolean default false)
+  p_anonimo boolean default false, p_outra_empresa text default null)
 returns table (id uuid, numero text, repetido boolean)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
@@ -85,9 +106,10 @@ begin
   end if;
 
   v_numero := privado.proximo_numero('AI');
-  insert into public.atos_inseguros (numero, chave_envio, empresa_id, obra_id, local, categoria, descricao, consequencia, risco_iminente, anonimo)
+  insert into public.atos_inseguros (numero, chave_envio, empresa_id, obra_id, local, categoria, descricao, consequencia, risco_iminente, anonimo, outra_empresa)
   values (v_numero, p_chave, v_obra.empresa_id, v_obra.id, btrim(p_local), p_categoria, btrim(p_descricao),
-    nullif(btrim(p_consequencia), ''), coalesce(p_risco_iminente, false), coalesce(p_anonimo, false))
+    nullif(btrim(p_consequencia), ''), coalesce(p_risco_iminente, false), coalesce(p_anonimo, false),
+    privado.nome_outra_empresa(v_obra.empresa_id, p_outra_empresa))
   returning atos_inseguros.id into v_id;
 
   if not coalesce(p_anonimo, false) or v_env_nome is not null then
@@ -112,7 +134,7 @@ end $$;
 
 create function public.criar_reconhecimento(
   p_chave uuid, p_obra uuid, p_local text, p_categoria text, p_descricao text,
-  p_reconhecido_id uuid default null, p_reconhecido_nome text default null, p_reconhecido_funcao text default null)
+  p_reconhecido_id uuid default null, p_reconhecido_nome text default null, p_reconhecido_funcao text default null, p_outra_empresa text default null)
 returns table (id uuid, numero text, repetido boolean)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
@@ -134,9 +156,9 @@ begin
 
   v_numero := privado.proximo_numero('AS');
   insert into public.reconhecimentos (numero, chave_envio, empresa_id, obra_id, local, categoria, descricao,
-    reconhecido_id, reconhecido_nome, reconhecido_funcao, autor_id, autor_nome)
+    reconhecido_id, reconhecido_nome, reconhecido_funcao, outra_empresa, autor_id, autor_nome)
   values (v_numero, p_chave, v_obra.empresa_id, v_obra.id, btrim(p_local), p_categoria, btrim(p_descricao),
-    p_reconhecido_id, v_nome, v_funcao, v_eu.id, v_eu.nome)
+    p_reconhecido_id, v_nome, v_funcao, privado.nome_outra_empresa(v_obra.empresa_id, p_outra_empresa), v_eu.id, v_eu.nome)
   returning reconhecimentos.id into v_id;
   insert into public.historico (reconhecimento_id, ator_id, ator_nome, evento) values (v_id, v_eu.id, v_eu.nome, 'criado');
   perform privado.notificar(privado.gestores_da_obra(p_obra), 'nova_atitude', 'Nova atitude segura',
@@ -217,7 +239,8 @@ end $$;
 -- Tratativa completa: gestor da obra ou administrador.
 create function public.tratar_ato(
   p_ato uuid, p_status text, p_classificacao text default null, p_responsavel uuid default null, p_prazo date default null,
-  p_acao text default null, p_exige_evidencia boolean default false, p_comentario text default null)
+  p_acao text default null, p_exige_evidencia boolean default false, p_comentario text default null,
+  p_outra_empresa text default null)
 returns void language plpgsql security definer set search_path = '' as $$
 declare
   v_eu public.usuarios := privado.eu(); a public.atos_inseguros; n public.atos_inseguros; v_obra text;
@@ -228,6 +251,7 @@ begin
   n := a;
   n.classificacao := p_classificacao; n.responsavel_id := p_responsavel; n.prazo := p_prazo;
   n.acao_corretiva := nullif(btrim(p_acao), ''); n.exige_evidencia := coalesce(p_exige_evidencia, false);
+  n.outra_empresa := privado.nome_outra_empresa(a.empresa_id, p_outra_empresa);
   if p_responsavel is distinct from a.responsavel_id then
     n.responsavel_nome := null;
     if p_responsavel is not null then
@@ -243,10 +267,11 @@ begin
   if n.prazo is distinct from a.prazo then v_mudou := v_mudou || jsonb_build_object('prazo', n.prazo); end if;
   if n.acao_corretiva is distinct from a.acao_corretiva then v_mudou := v_mudou || jsonb_build_object('acao', n.acao_corretiva); end if;
   if n.exige_evidencia is distinct from a.exige_evidencia then v_mudou := v_mudou || jsonb_build_object('exige_evidencia', n.exige_evidencia); end if;
+  if n.outra_empresa is distinct from a.outra_empresa then v_mudou := v_mudou || jsonb_build_object('outra_empresa', n.outra_empresa); end if;
   if v_mudou <> '{}' then
     if a.status in ('concluido','encerrado') then raise exception 'Reabra o registro antes de mudar a tratativa.'; end if;
     update public.atos_inseguros set classificacao = n.classificacao, responsavel_id = n.responsavel_id, responsavel_nome = n.responsavel_nome,
-      prazo = n.prazo, acao_corretiva = n.acao_corretiva, exige_evidencia = n.exige_evidencia where id = a.id;
+      prazo = n.prazo, acao_corretiva = n.acao_corretiva, exige_evidencia = n.exige_evidencia, outra_empresa = n.outra_empresa where id = a.id;
     insert into public.historico (ato_id, ator_id, ator_nome, evento, detalhe) values (a.id, v_eu.id, v_eu.nome, 'tratativa', v_mudou);
   end if;
   perform privado.aplicar_status(n, p_status, v_eu, v_com);
@@ -469,7 +494,7 @@ revoke execute on all functions in schema public from public, anon, authenticate
 revoke execute on all functions in schema privado from public, anon, authenticated;
 grant execute on function privado.obras_geridas, privado.obras_registro, privado.empresas_visiveis, privado.empresas_administradas,
   privado.eu_admin_geral, privado.meu_id, privado.sou_autor, privado.obra_do_ato to authenticated;
-grant execute on function public.pessoas_da_obra, public.responsaveis_da_obra, public.obras_para_registro, public.criar_ato_inseguro,
+grant execute on function public.outras_empresas, public.pessoas_da_obra, public.responsaveis_da_obra, public.obras_para_registro, public.criar_ato_inseguro,
   public.criar_reconhecimento, public.validar_reconhecimento, public.tratar_ato, public.atualizar_andamento, public.pode_enviar_evidencia,
   public.salvar_empresa, public.salvar_obra, public.posso_administrar_usuario, public.salvar_usuario, public.senha_provisoria_definida,
   public.concluir_troca_senha, public.aceitar_termo, public.marcar_lidas, public.salvar_push, public.remover_push to authenticated;
