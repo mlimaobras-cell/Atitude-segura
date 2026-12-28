@@ -1,0 +1,10 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Sem este plugin a Netlify publica só os arquivos, e o aplicativo responde "Page not found".
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
