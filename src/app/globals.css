@@ -1,26 +1,45 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans: var(--fonte-texto), system-ui, sans-serif;
+  --font-titulo: var(--fonte-titulo), var(--fonte-texto), sans-serif;
+  --color-marinho-50: #eef3f9;
+  --color-marinho-100: #d9e4f0;
+  --color-marinho-600: #1d4e89;
+  --color-marinho-800: #12325c;
+  --color-marinho-900: #0b2545;
+  --color-laranja-50: #fef4ea;
+  --color-laranja-400: #f59038;
+  --color-laranja-500: #e8710a;
+  --color-laranja-700: #b84f06;
+  --color-laranja-800: #953f05;
+  --color-verde-50: #e9f6f0;
+  --color-verde-700: #0b6b45;
+  --color-verde-800: #085236;
+  --color-vermelho-50: #fdeeee;
+  --color-vermelho-700: #b91c1c;
+  --color-vermelho-800: #951616;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-slate-100 text-slate-800 antialiased; }
+  h1, h2, h3 { @apply font-titulo text-marinho-900; }
+  button, [role="button"], a { touch-action: manipulation; }
+  button:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-laranja-400); outline-offset: 2px; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .cartao { @apply rounded-xl border border-slate-200 bg-white p-4 sm:p-5; }
+  .rotulo { @apply mb-1.5 block text-sm font-semibold text-marinho-900; }
+  /* 16px no mínimo: abaixo disso o iPhone amplia a tela ao tocar no campo. */
+  .campo { @apply block min-h-12 w-full rounded-lg border border-slate-400 bg-white px-3 py-2.5 text-base text-slate-900 placeholder:text-slate-500 disabled:bg-slate-100; }
+  .botao, .botao-primario, .botao-laranja, .botao-verde, .botao-claro, .botao-perigo { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-center text-base font-semibold disabled:opacity-60; }
+  .botao-primario { @apply bg-marinho-900 text-white hover:bg-marinho-800; }
+  .botao-laranja { @apply bg-laranja-700 text-white hover:bg-laranja-800; }
+  .botao-verde { @apply bg-verde-700 text-white hover:bg-verde-800; }
+  .botao-claro { @apply border border-slate-400 bg-white text-marinho-900 hover:bg-slate-50; }
+  .botao-perigo { @apply border border-vermelho-700 bg-white text-vermelho-700 hover:bg-vermelho-50; }
+  .selo { @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap; }
 }

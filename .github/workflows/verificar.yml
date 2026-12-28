@@ -1,0 +1,31 @@
+name: Verificar
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx next typegen && npm run tipos
+      - run: npm run lint
+      - run: npx supabase start
+      - name: Chaves do ambiente de teste
+        run: |
+          npx supabase status -o json 2>/dev/null | node -e '
+            const s = JSON.parse(require("fs").readFileSync(0));
+            console.log(`NEXT_PUBLIC_SUPABASE_URL=${s.API_URL}\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${s.PUBLISHABLE_KEY}\nSUPABASE_SECRET_KEY=${s.SECRET_KEY}\nCODIGO_INSTALACAO=codigo-de-teste\nCRON_SECRET=segredo-local`)' > .env.local
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: telas, path: test-results }
